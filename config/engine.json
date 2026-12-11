@@ -1,0 +1,9 @@
+{
+  "fav": ["005930", "000660", "012450", "042700", "196170", "086520"],
+  "bots": [
+    {"id": "b1", "name": "기본형 봇", "mode": "base", "cash0": 10000000, "uni": "top30", "on": true, "su": {"1": true, "2": true, "3": true}},
+    {"id": "b2", "name": "보수형 봇", "mode": "safe", "cash0": 10000000, "uni": "top30", "on": true, "su": {"1": true, "2": false, "3": false}},
+    {"id": "b3", "name": "공격형 봇", "mode": "aggr", "cash0": 10000000, "uni": "top30", "on": true, "su": {"1": true, "2": true, "3": true}}
+  ],
+  "auto": {"on": false, "dry": true, "mode": "safe", "budget": 3000000, "maxOrder": 1000000, "uni": "fav", "su": {"1": true, "2": false, "3": false}}
+}
