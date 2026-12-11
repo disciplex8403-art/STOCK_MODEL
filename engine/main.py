@@ -205,7 +205,9 @@ class Engine:
                   autoOn=bool(self.auto.cfg.get("on")), universe=self.mkt.universe, logs=LOGS[-60:])
         files = {"status.json": st, "signals.json": EVENTS[:150], "orders.json": OLOGS[-200:],
                  "bots.json": [dict(cfg=b.cfg, s=b.s, eq_now=round(b.equity(self.price_of))) for b in self.all_bots()]}
-        if self.open and i >= -1: files["market.json"] = self.snapshot(max(i, 0))
+        if self.open and i >= -1:
+            idx = LAST - 1 if minute_index(now()) > LAST else max(i, 0)   # 장 마감 후에는 하루 전체 기준
+            files["market.json"] = self.snapshot(idx)
         try: self.pub.push(files)
         except Exception as e: log(f"게시 오류: {e}")
 
