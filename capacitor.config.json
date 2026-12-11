@@ -1,0 +1,13 @@
+{
+  "appId": "com.disciplex.stocksignal",
+  "appName": "주식도우미",
+  "webDir": "docs",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

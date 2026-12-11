@@ -1,0 +1,14 @@
+{
+  "name": "stock-signal-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "주식도우미 안드로이드 앱 (Capacitor 래퍼) — 국장 단타 전략 모의투자·자동매매",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/local-notifications": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.3",
+    "@capacitor/share": "^6.0.3"
+  }
+}
