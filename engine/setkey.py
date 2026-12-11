@@ -12,6 +12,8 @@ def main():
     s = open(p).read()
     cid = input("client_id 붙여넣기 후 Enter: ").strip()
     sec = getpass.getpass("client_secret 붙여넣기 후 Enter (화면에 안 보이는 게 정상): ").strip()
+    cid, sec = cid.strip("'\" "), sec.strip("'\" ")
+    print(f"입력 확인 → client_id {len(cid)}자 ({cid[:5]}…{cid[-2:]}), client_secret {len(sec)}자 ({sec[:3]}…{sec[-2:]})")
     if not cid or not sec:
         print("비어 있어서 저장하지 않았습니다."); return
     s = re.sub(r"(?m)^TOSS_CLIENT_ID=.*$", lambda m: "TOSS_CLIENT_ID=" + cid, s)
