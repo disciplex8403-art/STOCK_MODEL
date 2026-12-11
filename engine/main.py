@@ -96,6 +96,35 @@ class Engine:
 
     def all_bots(self): return self.bots + [self.auto]
 
+    def reload_config(self):
+        """앱에서 바꾼 config/engine.json 을 상태를 유지한 채 반영 (봇 추가·삭제·설정 변경·새로 시작·긴급 정지)."""
+        git_pull()
+        new = load_config()
+        if new == self.cfg: return
+        self.cfg = new
+        old = {b.cfg["id"]: b for b in self.bots}
+        bots = []
+        for c in new.get("bots", []):
+            b = old.get(c["id"])
+            if b is None:
+                b = Bot(c); b.new_day(str(self.day), self.price_of); log(f"봇 추가: {c.get('name')}")
+            else:
+                b.cfg = c
+            if c.get("reset") and c.get("reset") != b.s.get("resetTag"):
+                b.s = b.fresh(); b.s["resetTag"] = c["reset"]; b.s["day"] = str(self.day); log(f"봇 새로 시작: {c.get('name')}")
+            bots.append(b)
+        self.bots = bots
+        a = dict(new.get("auto", {}), id="auto", name="자동매매")
+        kill = a.get("kill")
+        self.auto.cfg = a
+        self.auto.broker.dry = a.get("dry", True) or not self.live_allowed
+        if kill and kill != self.auto.s.get("killTag"):
+            self.auto.s["killTag"] = kill
+            olog("⛔ 앱에서 긴급 정지 요청 → 자동매매 보유 전량 시장가 청산")
+            for p in list(self.auto.s["pos"].values()):
+                self.auto.sell(p["code"], self.price_of(p["code"]), p["qty"], "사용자 긴급 정지", max(self.last_i, 0), log)
+        log(f"설정 반영: 봇 {len(self.bots)}개 · 자동매매 {'켜짐' if a.get('on') else '꺼짐'} ({'드라이런' if self.auto.broker.dry else '실주문'})")
+
     def price_of(self, code):
         st = self.mkt.stocks.get(code)
         return st.price() if st else 0
@@ -130,6 +159,8 @@ class Engine:
     def step(self, i):
         boundary = (i + 1) % 5 == 0 or i >= LAST - 1
         if boundary:
+            try: self.reload_config()
+            except Exception as e: log(f"설정 반영 오류: {e}")
             self.mkt.refresh_universe()
             for c in self.watch(): self.mkt.ensure(c)
         codes = [c for c in self.watch() if c in self.mkt.stocks]
@@ -191,7 +222,7 @@ class Engine:
                                            risk={x: [sc["risk"][x][0], sc["risk"][x][1]] for x, _, _ in RISK})
             if c in detail:
                 n = b["n"]
-                row["daily"] = [[d["o"], d["h"], d["l"], d["c"], d["v"]] for d in b["D"][-60:]]
+                row["daily"] = [[d["o"], d["h"], d["l"], d["c"], d["v"]] for d in b["D"][-130:]]
                 row["m5"] = [[x["t"], x["o"], x["h"], x["l"], x["c"], x["v"]] for x in agg(st.prev, 5)[-30:] + agg(st.bars_upto(i), 5, i)]
                 row["ind"] = dict(rsi=b["rs"][n], mfi=b["mf"][n], e20=b["e20"][n], e60=b["e60"][n], e120=b["e120"][n], hi20=b["hi20"], lo20=b["lo20"], volR=b["volR"])
             mk[c] = row
@@ -205,6 +236,8 @@ class Engine:
                   autoOn=bool(self.auto.cfg.get("on")), universe=self.mkt.universe, logs=LOGS[-60:])
         files = {"status.json": st, "signals.json": EVENTS[:150], "orders.json": OLOGS[-200:],
                  "bots.json": [dict(cfg=b.cfg, s=b.s, eq_now=round(b.equity(self.price_of))) for b in self.all_bots()]}
+        if self.mkt.names and not getattr(self, "names_sent", None) == str(self.day):
+            files["names.json"] = [[c, n, m] for c, (n, m) in self.mkt.names.items()]; self.names_sent = str(self.day)
         if self.open and i >= -1:
             idx = LAST - 1 if minute_index(now()) > LAST else max(i, 0)   # 장 마감 후에는 하루 전체 기준
             files["market.json"] = self.snapshot(idx)
@@ -228,7 +261,9 @@ class Engine:
                     try: self.step(i)
                     except Exception: log(f"처리 오류: {traceback.format_exc()[-400:]}")
                     self.publish(i, force=(i + 1) % 5 == 0 or i >= LAST - 1)
-            elif time.time() - self.last_push > 600:
+            elif time.time() - self.last_push > 300:
+                try: self.reload_config()
+                except Exception as e: log(f"설정 반영 오류: {e}")
                 self.publish(self.last_i, force=True)
             nxt = (t + timedelta(minutes=1)).replace(second=6, microsecond=0)   # 매분 6초에 (봉 마감 반영 대기)
             time.sleep(max(1, (nxt - now()).total_seconds()))
